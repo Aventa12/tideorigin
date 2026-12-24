@@ -28,6 +28,31 @@
     .text-link{text-decoration:underline;text-underline-offset:6px}
     .scroll{position:absolute;bottom:6%;left:max(6%, (100% - 1360px)/2);font-size:12px;letter-spacing:2px;text-transform:uppercase}
     @media(max-width:760px){.hero h1{font-size:9.4vw}.actions{gap:18px}.hero .pill{padding:14px 18px}}
+    .blog-body{padding:25px 0 110px}
+    .blog-list{border-top:1px solid var(--line)}
+    .blog-item{display:grid;grid-template-columns:140px 1fr auto;gap:32px;align-items:start;padding:34px 0;border-bottom:1px solid var(--line)}
+    .blog-date{font-size:13px;color:var(--muted);padding-top:7px}
+    .blog-item h3{font-size:clamp(22px,2.4vw,32px);letter-spacing:-.6px;margin:0 0 12px}
+    .blog-item p{margin:0;color:var(--muted);line-height:1.75;max-width:680px}
+    .blog-read{font-size:14px;font-weight:600;white-space:nowrap;padding-top:7px}
+    .blog-read:hover{text-decoration:underline;text-underline-offset:5px}
+    .blog-empty{padding:36px 0;color:var(--muted)}
+    .blog-body .next{margin-top:85px}
+    .post{max-width:780px;margin:0 auto;padding:70px 0 110px}
+    .post-back{display:inline-block;font-size:14px;font-weight:600;margin-bottom:38px}
+    .post-back:hover{text-decoration:underline;text-underline-offset:5px}
+    .post h1{font-size:clamp(38px,5vw,64px);letter-spacing:-2px;line-height:1.1;margin:0 0 20px}
+    .post-meta{font-size:13px;color:var(--muted);margin:0 0 46px}
+    .post-body{font-size:17px;line-height:1.85}
+    .post-body p{margin:0 0 24px}
+    .post-body h2{font-size:clamp(26px,3vw,36px);letter-spacing:-.8px;margin:48px 0 18px}
+    .post-body ul,.post-body ol{margin:0 0 24px;padding-left:22px}
+    .post-body li{margin-bottom:10px}
+    .post-body a{color:var(--green);text-decoration:underline;text-underline-offset:4px}
+    .post-body strong{font-weight:600}
+    .post-body blockquote{margin:32px 0;padding:6px 0 6px 24px;border-left:3px solid var(--green);color:var(--muted);font-size:19px}
+    .post-body img{max-width:100%;height:auto;border-radius:4px}
+    @media(max-width:760px){.blog-item{grid-template-columns:1fr;gap:10px;padding:26px 0}.blog-date,.blog-read{padding-top:0}.blog-body{padding-bottom:72px}.post{padding:50px 0 76px}}
   </style>
 </head>
 <body data-page="home">
@@ -35,7 +60,7 @@
   <header>
     <a class="brand" href="?page=home"><img src="logo.png" width="52" height="52" alt=""><span>TideOrigin</span></a>
     <button class="menu" type="button" aria-controls="navigation" aria-expanded="false">Menu</button>
-    <nav id="navigation" aria-label="Main navigation"><a href="?page=home" data-nav="home">Home</a><a href="?page=about" data-nav="about">About</a><a href="?page=contact" data-nav="contact">Contact</a></nav>
+    <nav id="navigation" aria-label="Main navigation"><a href="?page=home" data-nav="home">Home</a><a href="?page=about" data-nav="about">About</a><a href="?page=blog" data-nav="blog">Blog</a><a href="?page=contact" data-nav="contact">Contact</a></nav>
     <a class="pill light header-cta" href="?page=contact">Get in touch</a>
   </header>
   <main id="main">
@@ -52,19 +77,82 @@
       <section class="page-top wrap"><h1 class="about-title">About</h1></section>
       <section class="section about-values wrap"><div class="values"><article><span class="value-icon" aria-hidden="true">↗</span><h2>More</h2><p>Reach more</p></article><article><span class="value-icon" aria-hidden="true">◎</span><h2>Better</h2><p>Getting better</p></article><article><span class="value-icon" aria-hidden="true">✧</span><h2>Lighting</h2><p>Light up the world</p></article></div><div class="next"><p class="eyebrow">Next step</p><h2>Want to talk it through?<br>We would like to hear from you.</h2><a class="pill" href="?page=contact">Get in touch <span aria-hidden="true">→</span></a></div></section>
     </div>
+    <div data-view="blog" hidden>
+      <section class="page-top wrap"><p class="eyebrow">Blog</p><h1>Notes &amp; stories.</h1><p class="intro">Updates, ideas and lessons from the TideOrigin project.</p></section>
+      <div class="wrap blog-body"><div class="blog-list" id="blog-list" aria-label="Blog posts"></div><div class="next"><p class="eyebrow">Stay in touch</p><h2>Have a question or an idea to share?</h2><a class="pill" href="?page=contact">Get in touch <span aria-hidden="true">→</span></a></div></div>
+    </div>
+    <div data-view="post" hidden>
+      <article class="post wrap" id="post-article"></article>
+    </div>
     <div data-view="contact" hidden>
       <section class="page-top wrap"><p class="eyebrow">Contact</p><h1>Say hello.</h1><p class="intro">Tell us what you are working on, ask a question, or just start a conversation. We read every message and reply by email.</p></section>
       <div class="contact-grid wrap"><form id="contact-form"><div><label for="name">Name</label><input id="name" name="name" placeholder="Your name" autocomplete="name" required maxlength="120"></div><div><label for="email">Email</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required maxlength="254"></div><div><label for="message">Message</label><textarea id="message" name="message" placeholder="What would you like to talk about?" required maxlength="5000"></textarea></div><button class="pill" type="submit">Send message <span aria-hidden="true">↗</span></button><p class="hint">Opens your email app with your message filled in. Please send the email there to complete delivery. You can also email us directly.</p><p class="status" id="form-status" role="status" hidden></p></form><aside class="contact-details" aria-label="Contact information"><h2>Email</h2><p><a href="mailto:zju_lg@foxmail.com">zju_lg@foxmail.com</a></p><h2>Response</h2><p>We usually reply within a few working days. If you have not heard back, do send a short follow-up.</p></aside></div>
     </div>
   </main>
-  <footer><div class="wrap"><div class="footer-grid"><a class="brand" href="?page=home"><img src="logo.png" width="52" height="52" alt=""><span>TideOrigin</span></a><div><p class="footer-label">Explore</p><div class="footer-links"><a href="?page=home">Home</a><a href="?page=about">About</a><a href="?page=contact">Contact</a></div></div><div><p class="footer-label">Get in touch</p><div class="footer-links"><a href="mailto:zju_lg@foxmail.com">zju_lg@foxmail.com</a></div></div></div><div class="copyright">© <span id="year">2026</span> TideOrigin. All rights reserved.</div></div></footer>
+  <footer><div class="wrap"><div class="footer-grid"><a class="brand" href="?page=home"><img src="logo.png" width="52" height="52" alt=""><span>TideOrigin</span></a><div><p class="footer-label">Explore</p><div class="footer-links"><a href="?page=home">Home</a><a href="?page=about">About</a><a href="?page=blog">Blog</a><a href="?page=contact">Contact</a></div></div><div><p class="footer-label">Get in touch</p><div class="footer-links"><a href="mailto:zju_lg@foxmail.com">zju_lg@foxmail.com</a></div></div></div><div class="copyright">© <span id="year">2026</span> TideOrigin. All rights reserved.</div></div></footer>
   <script>
-    const requestedPage = new URLSearchParams(location.search).get('page') || 'home';
-    const page = ['home','about','contact'].includes(requestedPage) ? requestedPage : 'home';
+    // 博客文章列表：新增文章时，在 posts 数组里追加一项即可
+    const posts = [
+      {
+        slug: 'welcome-to-tideorigin',
+        title: 'Welcome to the TideOrigin blog',
+        date: 'December 24, 2026',
+        excerpt: 'A place for project updates, ideas in progress, and the lessons we pick up along the way.',
+        content: `
+          <p>TideOrigin is a project about turning curiosity into action. This blog is where we will share what we are building, what we are learning, and the questions we are still working through.</p>
+          <h2>What to expect</h2>
+          <ul>
+            <li>Project updates and release notes</li>
+            <li>Short essays on the ideas behind TideOrigin</li>
+            <li>Practical lessons from things that worked — and things that did not</li>
+          </ul>
+          <p>New posts will appear here as they are published. If you would like to start a conversation, we would love to hear from you.</p>
+        `
+      },
+      {
+        slug: 'the-ideas-behind-tideorigin',
+        title: 'The ideas behind TideOrigin',
+        date: 'December 10, 2026',
+        excerpt: 'Three principles guide our work: reach more, get better, and light up the world.',
+        content: `
+          <p>Every project starts with a simple question: what could be better? TideOrigin began with three principles that still guide our work today.</p>
+          <h2>More, better, lighting</h2>
+          <p><strong>More</strong> means reaching further than we did yesterday. <strong>Better</strong> means paying attention to the details that make the result matter. <strong>Lighting</strong> means sharing what we learn so others can build on it too.</p>
+          <blockquote>Passion for change is the starting point. Going into action is what makes it real.</blockquote>
+          <p>We will keep returning to these ideas as the project grows.</p>
+        `
+      }
+    ];
+
+    function renderBlogList(){
+      const list = document.getElementById('blog-list');
+      if(!posts.length){ list.innerHTML = '<p class="blog-empty">No posts yet. Check back soon.</p>'; return; }
+      list.innerHTML = posts.map(post => `<article class="blog-item"><span class="blog-date">${post.date}</span><div><h3>${post.title}</h3><p>${post.excerpt}</p></div><a class="blog-read" href="?page=post&slug=${encodeURIComponent(post.slug)}">Read article →</a></article>`).join('');
+    }
+
+    function renderPost(slug){
+      const post = posts.find(item => item.slug === slug);
+      const article = document.getElementById('post-article');
+      if(!post){
+        article.innerHTML = '<a class="post-back" href="?page=blog">← All posts</a><h1>Post not found</h1><p class="post-meta">This article does not exist or may have been removed.</p>';
+        return null;
+      }
+      article.innerHTML = `<a class="post-back" href="?page=blog">← All posts</a><h1>${post.title}</h1><p class="post-meta">${post.date}</p><div class="post-body">${post.content}</div>`;
+      return post;
+    }
+
+    const params = new URLSearchParams(location.search);
+    const requestedPage = params.get('page') || 'home';
+    const page = ['home','about','blog','post','contact'].includes(requestedPage) ? requestedPage : 'home';
+    renderBlogList();
+    let postTitle = '';
+    if(page === 'post'){ const currentPost = renderPost(params.get('slug') || ''); if(currentPost) postTitle = currentPost.title; }
+    const navPage = page === 'post' ? 'blog' : page;
     document.body.dataset.page = page;
     document.querySelectorAll('[data-view]').forEach(view => { view.hidden = view.dataset.view !== page; });
-    document.querySelectorAll('[data-nav]').forEach(link => { if (link.dataset.nav === page) link.setAttribute('aria-current', 'page'); });
-    document.title = page === 'home' ? 'TideOrigin — Explore what TideOrigin brings' : `${page === 'about' ? 'About' : 'Contact'} — TideOrigin`;
+    document.querySelectorAll('[data-nav]').forEach(link => { if (link.dataset.nav === navPage) link.setAttribute('aria-current', 'page'); });
+    const pageTitles = {home: 'TideOrigin — Explore what TideOrigin brings', about: 'About — TideOrigin', blog: 'Blog — TideOrigin', post: postTitle ? `${postTitle} — TideOrigin` : 'Post not found — TideOrigin', contact: 'Contact — TideOrigin'};
+    document.title = pageTitles[page];
     document.getElementById('year').textContent = new Date().getFullYear();
     const menu = document.querySelector('.menu');
     const navigation = document.getElementById('navigation');
