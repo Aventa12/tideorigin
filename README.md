@@ -6,7 +6,7 @@ A responsive static site for **tideorigin.com**, hosted on GitHub Pages with ser
 
 In repository Settings → Pages, choose **Deploy from a branch**, branch **main**, folder **/ (root)**. No dependencies or build step are needed.
 
-The main views are `?page=home`, `?page=about`, `?page=notes` (**Time notes**).
+The main views are `?page=home` and `?page=notes` (**Time notes**).
 
 ## Time notes (Serverless Notes & Photos)
 
