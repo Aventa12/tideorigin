@@ -87,14 +87,29 @@
 
     /* Time notes */
     .notes-body{padding:15px 0 110px}
-    .author-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;margin-bottom:28px;background:#e9eee6;border:1px solid #d2ddd0;border-radius:8px;font-size:13px;color:var(--ink)}
+    .author-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;margin-bottom:22px;background:#e9eee6;border:1px solid #d2ddd0;border-radius:8px;font-size:13px;color:var(--ink)}
     .author-bar-actions{display:flex;align-items:center;gap:16px}
+    .notes-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+    .year-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .year-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:100px;border:1px solid #cbd6cc;background:#fff;color:var(--ink);font-size:13px;font-weight:600;transition:background .15s,color .15s,border-color .15s}
+    .year-pill:hover{border-color:var(--green);background:#eef3ee}
+    .year-pill.is-active{background:var(--green);border-color:var(--green);color:#fff}
+    .year-count{font-size:12px;font-weight:500;opacity:.72}
+    .notes-summary{font-size:13px;color:var(--muted)}
     .text-btn{background:none;border:0;padding:0;font-size:13px;font-weight:600;color:var(--green)}
     .text-btn:hover{text-decoration:underline;text-underline-offset:4px}
     .text-btn.muted-btn{color:var(--muted);font-weight:500}
     .text-btn.danger-btn{color:var(--muted);font-weight:500}
     .text-btn.danger-btn:hover{color:var(--danger)}
     .notes-list{border-top:1px solid var(--line)}
+    .notes-pagination{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:28px}
+    .page-info{font-size:13px;color:var(--muted)}
+    .page-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .page-btn{min-width:36px;height:36px;padding:0 12px;border-radius:100px;border:1px solid #cbd6cc;background:#fff;color:var(--ink);font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;transition:background .15s,color .15s,border-color .15s}
+    .page-btn:hover:not(:disabled){border-color:var(--green);background:#eef3ee}
+    .page-btn.is-active{background:var(--green);border-color:var(--green);color:#fff}
+    .page-btn:disabled{opacity:.42;cursor:not-allowed}
+    .page-ellipsis{padding:0 4px;color:var(--muted);font-size:13px}
     .note-item{display:grid;grid-template-columns:180px 1fr;gap:40px;padding:38px 0;border-bottom:1px solid var(--line)}
     .note-meta{padding-top:3px}
     .note-date{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px}
@@ -191,6 +206,8 @@
       .page-top{padding:55px 0 25px}
       .about-title{letter-spacing:-3px}
       .notes-body{padding-bottom:72px}
+      .notes-toolbar{gap:12px;margin-bottom:18px}
+      .notes-pagination{flex-direction:column;align-items:flex-start;gap:12px}
       .note-item{grid-template-columns:1fr;gap:12px;padding:28px 0}
       .note-meta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
       .note-meta-time{display:flex;align-items:baseline;gap:8px}
@@ -293,9 +310,14 @@
             <button type="button" class="text-btn muted-btn" id="sign-out-bar">Sign out</button>
           </div>
         </div>
+        <div class="notes-toolbar" id="notes-toolbar" hidden>
+          <div class="year-filters" id="year-filters" role="group" aria-label="Filter notes by year"></div>
+          <span class="notes-summary" id="notes-summary"></span>
+        </div>
         <div class="notes-list" id="notes-list" aria-label="Time notes" aria-live="polite">
           <p class="notes-empty">Loading notes…</p>
         </div>
+        <nav class="notes-pagination" id="notes-pagination" aria-label="Time notes pagination" hidden></nav>
       </div>
     </div>
 
@@ -418,8 +440,11 @@
     const TOKEN_KEY = 'tideorigin_gh_token';
     const CACHE_KEY = 'tideorigin_notes_cache';
     const MAX_IMAGES = 4;
+    const PAGE_SIZE = 20;
 
     let notesData = [];
+    let selectedYear = 'all';
+    let currentPage = 1;
     let pendingImages = []; // [{ base64, previewUrl, ext }]
     let isSubmitting = false;
     const sessionImageBlobs = new Map(); // repo path -> local dataURL for instant display
@@ -536,7 +561,36 @@
       renderNotes();
     }
 
-    // --- Render Time notes ---
+    // --- Render Time notes (Year Filter + 20/page Pagination) ---
+    function getNoteYear(note) {
+      const d = new Date(note && note.createdAt);
+      return Number.isNaN(d.getTime()) ? '' : String(d.getFullYear());
+    }
+
+    function syncNotesQuery() {
+      if (document.body.dataset.page !== 'notes') return;
+      const params = new URLSearchParams();
+      params.set('page', 'notes');
+      if (selectedYear !== 'all') params.set('year', selectedYear);
+      if (currentPage > 1) params.set('p', String(currentPage));
+      const nextSearch = `?${params.toString()}`;
+      try {
+        if (location.search !== nextSearch) history.replaceState({ page: 'notes' }, '', nextSearch);
+      } catch (_) {}
+    }
+
+    function buildPageSequence(current, total) {
+      if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+      const pages = [1];
+      const start = Math.max(2, current - 1);
+      const end = Math.min(total - 1, current + 1);
+      if (start > 2) pages.push('…');
+      for (let p = start; p <= end; p++) pages.push(p);
+      if (end < total - 1) pages.push('…');
+      pages.push(total);
+      return pages;
+    }
+
     function resolveImageSrc(path) {
       if (sessionImageBlobs.has(path)) return sessionImageBlobs.get(path);
       return path;
@@ -544,12 +598,72 @@
 
     function renderNotes() {
       const container = document.getElementById('notes-list');
+      const toolbar = document.getElementById('notes-toolbar');
+      const yearFiltersEl = document.getElementById('year-filters');
+      const summaryEl = document.getElementById('notes-summary');
+      const paginationEl = document.getElementById('notes-pagination');
       const isAuthor = Boolean(getToken());
+
       if (!notesData.length) {
+        toolbar.hidden = true;
+        paginationEl.hidden = true;
         container.innerHTML = '<p class="notes-empty">No notes yet. Click + in the top-right corner to write the first one.</p>';
         return;
       }
-      container.innerHTML = notesData.map(note => {
+
+      // Collect year counts sorted descending
+      const yearCounts = new Map();
+      for (const note of notesData) {
+        const y = getNoteYear(note);
+        if (y) yearCounts.set(y, (yearCounts.get(y) || 0) + 1);
+      }
+      const sortedYears = Array.from(yearCounts.keys()).sort((a, b) => Number(b) - Number(a));
+      if (selectedYear !== 'all' && !yearCounts.has(selectedYear)) {
+        selectedYear = 'all';
+        currentPage = 1;
+      }
+
+      // Render year filter pills
+      toolbar.hidden = false;
+      const filterItems = [
+        { key: 'all', label: 'All', count: notesData.length },
+        ...sortedYears.map(y => ({ key: y, label: y, count: yearCounts.get(y) }))
+      ];
+      yearFiltersEl.innerHTML = filterItems.map(item => {
+        const active = selectedYear === item.key;
+        return `<button type="button" class="year-pill${active ? ' is-active' : ''}" data-year="${escapeHtml(item.key)}" aria-pressed="${active}">
+          <span>${escapeHtml(item.label)}</span>
+          <span class="year-count">${item.count}</span>
+        </button>`;
+      }).join('');
+      yearFiltersEl.querySelectorAll('[data-year]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextYear = btn.dataset.year;
+          if (nextYear === selectedYear) return;
+          selectedYear = nextYear;
+          currentPage = 1;
+          syncNotesQuery();
+          renderNotes();
+        });
+      });
+
+      // Filter & paginate (20 per page)
+      const filtered = selectedYear === 'all'
+        ? notesData
+        : notesData.filter(n => getNoteYear(n) === selectedYear);
+      const totalItems = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIdx = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+      const endIdx = startIdx + pageItems.length;
+      summaryEl.textContent = totalItems
+        ? `Showing ${startIdx + 1}–${endIdx} of ${totalItems}`
+        : '0 notes';
+
+      container.innerHTML = pageItems.map(note => {
         const { date, time } = formatNoteTimestamp(note.createdAt);
         const imgs = Array.isArray(note.images) ? note.images.filter(Boolean) : [];
         const imgsHtml = imgs.length
@@ -588,6 +702,36 @@
 
       container.querySelectorAll('[data-delete-id]').forEach(btn => {
         btn.addEventListener('click', () => handleDeleteNote(btn.dataset.deleteId, btn));
+      });
+
+      // Render pagination controls
+      paginationEl.hidden = false;
+      const seq = buildPageSequence(currentPage, totalPages);
+      const pageButtonsHtml = seq.map(item => {
+        if (item === '…') return '<span class="page-ellipsis" aria-hidden="true">…</span>';
+        const active = item === currentPage;
+        return `<button type="button" class="page-btn${active ? ' is-active' : ''}" data-page-num="${item}" ${active ? 'aria-current="page"' : ''}>${item}</button>`;
+      }).join('');
+
+      paginationEl.innerHTML = `
+        <span class="page-info">Page ${currentPage} of ${totalPages} · ${PAGE_SIZE} per page</span>
+        <div class="page-controls">
+          <button type="button" class="page-btn" data-page-num="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''}>← Prev</button>
+          ${pageButtonsHtml}
+          <button type="button" class="page-btn" data-page-num="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''}>Next →</button>
+        </div>
+      `;
+
+      paginationEl.querySelectorAll('[data-page-num]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const targetPage = Number(btn.dataset.pageNum);
+          if (!targetPage || targetPage === currentPage || targetPage < 1 || targetPage > totalPages) return;
+          currentPage = targetPage;
+          syncNotesQuery();
+          renderNotes();
+          toolbar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
       });
     }
 
@@ -914,6 +1058,8 @@
         if (!putRes.ok) throw new Error(`Publish failed (${putRes.status}).`);
 
         notesData = updatedNotes;
+        selectedYear = 'all';
+        currentPage = 1;
         saveLocalCache(updatedNotes);
         textarea.value = '';
         pendingImages = [];
@@ -994,13 +1140,28 @@
       link.addEventListener('click', event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         event.preventDefault();
+        if (link.dataset.route === 'notes' && (selectedYear !== 'all' || currentPage !== 1)) {
+          selectedYear = 'all';
+          currentPage = 1;
+          renderNotes();
+        }
         switchPage(link.dataset.route, true);
       });
     });
 
+    function applyNotesFilterFromUrl() {
+      const sp = new URLSearchParams(location.search);
+      const y = sp.get('year');
+      const p = parseInt(sp.get('p') || '1', 10);
+      selectedYear = y && /^\d{4}$/.test(y) ? y : 'all';
+      currentPage = Number.isFinite(p) && p >= 1 ? p : 1;
+    }
+
     window.addEventListener('popstate', () => {
       const requested = new URLSearchParams(location.search).get('page') || 'home';
+      applyNotesFilterFromUrl();
       switchPage(requested, false);
+      renderNotes();
     });
 
     document.addEventListener('keydown', event => {
@@ -1031,6 +1192,7 @@
     // Init
     document.getElementById('year').textContent = new Date().getFullYear();
     const initialPage = new URLSearchParams(location.search).get('page') || 'home';
+    applyNotesFilterFromUrl();
     switchPage(initialPage, false);
     loadNotes();
   </script>
