@@ -616,7 +616,10 @@
             ...(sha ? { sha } : {})
           })
         });
-        if (!putRes.ok) throw new Error(`Delete failed (${putRes.status})`);
+        if (putRes.status === 404 || putRes.status === 403 || putRes.status === 401) {
+          throw new Error('Token lacks write permission (' + putRes.status + '). In GitHub Token settings, select repository Aventa12/tideorigin and set Contents to "Read and write" (or check "public_repo" for classic tokens).');
+        }
+        if (!putRes.ok) throw new Error(`Delete failed (${putRes.status}).`);
 
         // Clean up uploaded images in background if stored under uploads/
         if (target && Array.isArray(target.images)) {
@@ -790,6 +793,13 @@
         });
         if (res.status === 401) throw new Error('Invalid or expired GitHub token.');
         if (!res.ok) throw new Error(`Could not verify repository (${res.status}).`);
+        const scopesHeader = res.headers.get('x-oauth-scopes');
+        if (scopesHeader !== null) {
+          const scopes = scopesHeader.split(',').map(s => s.trim()).filter(Boolean);
+          if (!scopes.includes('repo') && !scopes.includes('public_repo')) {
+            throw new Error('This Classic token is missing the "public_repo" (or "repo") scope. Edit it on GitHub → Personal access tokens (classic) and check public_repo.');
+          }
+        }
         const repo = await res.json();
         if (repo.permissions && !repo.permissions.push) {
           throw new Error('This token does not have write (Contents: Read and write) permission on Aventa12/tideorigin.');
@@ -870,8 +880,8 @@
               branch: GH_BRANCH
             })
           });
-          if (imgRes.status === 401 || imgRes.status === 403) {
-            throw new Error('Token rejected — ensure Contents: Read and write permission is enabled.');
+          if (imgRes.status === 401 || imgRes.status === 403 || imgRes.status === 404) {
+            throw new Error('Token lacks write permission (' + imgRes.status + ') — in GitHub Token settings, select Aventa12/tideorigin and set Contents to "Read and write" (or check "public_repo" for classic tokens).');
           }
           if (!imgRes.ok) throw new Error(`Photo upload failed (${imgRes.status}).`);
           sessionImageBlobs.set(path, img.previewUrl);
@@ -898,8 +908,8 @@
             ...(sha ? { sha } : {})
           })
         });
-        if (putRes.status === 401 || putRes.status === 403) {
-          throw new Error('Token rejected — ensure Contents: Read and write permission is enabled.');
+        if (putRes.status === 401 || putRes.status === 403 || putRes.status === 404) {
+          throw new Error('Token lacks write permission (' + putRes.status + ') — in GitHub Token settings, select Aventa12/tideorigin and set Contents to "Read and write" (or check "public_repo" for classic tokens).');
         }
         if (!putRes.ok) throw new Error(`Publish failed (${putRes.status}).`);
 
